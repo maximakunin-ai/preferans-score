@@ -24,7 +24,9 @@ export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json();
     const players = normalizePlayers(body?.players);
-    const result = await env.DB.prepare("INSERT INTO games (players_json) VALUES (?)").bind(JSON.stringify(players)).run();
-    return Response.json({ id: result.meta.last_row_id, players }, { status: 201 });
+    const gameDate = String(body?.gameDate || new Date().toISOString().slice(0, 10));
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(gameDate)) throw new Error("Неверная дата партии.");
+    const result = await env.DB.prepare("INSERT INTO games (players_json, game_date) VALUES (?, ?)").bind(JSON.stringify(players), gameDate).run();
+    return Response.json({ id: result.meta.last_row_id, players, gameDate }, { status: 201 });
   } catch (e) { return Response.json({ error: e.message || "Не удалось сохранить партию." }, { status: 400 }); }
 }
