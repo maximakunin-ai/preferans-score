@@ -16,8 +16,8 @@ function normalizePlayers(input) {
 }
 export async function onRequestGet({ env }) {
   try {
-    const { results } = await env.DB.prepare("SELECT id, players_json, created_at FROM games ORDER BY id ASC").all();
-    return Response.json({ games: results.map(r => ({ id: r.id, players: JSON.parse(r.players_json), createdAt: r.created_at })) });
+    const { results } = await env.DB.prepare("SELECT id, players_json, created_at, game_date FROM games ORDER BY id ASC").all();
+    return Response.json({ games: results.map(r => ({ id: r.id, players: JSON.parse(r.players_json), createdAt: r.created_at, gameDate: r.game_date })) });
   } catch (e) { return Response.json({error:"Не удалось прочитать базу данных: "+e.message},{status:500}); }
 }
 export async function onRequestPost({ request, env }) {
