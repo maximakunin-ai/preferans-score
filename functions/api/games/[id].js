@@ -20,7 +20,9 @@ export async function onRequestPut({ request, env, params }) {
     if (!Number.isInteger(id) || id < 1) return Response.json({error:"Неверный номер партии."},{status:400});
     const body = await request.json();
     const players = normalizePlayers(body?.players);
-    const result = await env.DB.prepare("UPDATE games SET players_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(JSON.stringify(players), id).run();
+    const gameDate = String(body?.gameDate || new Date().toISOString().slice(0, 10));
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(gameDate)) throw new Error("Неверная дата партии.");
+    const result = await env.DB.prepare("UPDATE games SET players_json = ?, game_date = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").bind(JSON.stringify(players), gameDate, id).run();
     if (!result.meta.changes) return Response.json({error:"Партия не найдена."},{status:404});
     return Response.json({ok:true,players});
   } catch (e) { return Response.json({error:e.message || "Не удалось обновить партию."},{status:400}); }
