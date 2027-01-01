@@ -1,0 +1,30 @@
+const names = ["Лёша", "Марина", "Серёжа"];
+function normalizePlayers(input) {
+  if (!Array.isArray(input) || input.length !== 3) throw new Error("Нужно указать очки всех трёх игроков.");
+  const players = names.map(name => {
+    const p = input.find(x => x.name === name);
+    if (!p || !Number.isFinite(Number(p.points))) throw new Error("Проверь очки всех игроков.");
+    return { name, points: Number(p.points), place: 0 };
+  });
+  const sorted = [...players].sort((a,b) => b.points-a.points);
+  let place = 0;
+  sorted.forEach((p,i) => {
+    if (i === 0 || p.points !== sorted[i-1].points) place = i+1;
+    players.find(x => x.name === p.name).place = place;
+  });
+  return players;
+}
+export async function onRequestGet({ env }) {
+  try {
+    const { results } = await env.DB.prepare("SELECT id, players_json, created_at FROM games ORDER BY id ASC").all();
+    return Response.json({ games: results.map(r => ({ id: r.id, players: JSON.parse(r.players_json), createdAt: r.created_at })) });
+  } catch (e) { return Response.json({error:"Не удалось прочитать базу данных: "+e.message},{status:500}); }
+}
+export async function onRequestPost({ request, env }) {
+  try {
+    const body = await request.json();
+    const players = normalizePlayers(body?.players);
+    const result = await env.DB.prepare("INSERT INTO games (players_json) VALUES (?)").bind(JSON.stringify(players)).run();
+    return Response.json({ id: result.meta.last_row_id, players }, { status: 201 });
+  } catch (e) { return Response.json({ error: e.message || "Не удалось сохранить партию." }, { status: 400 }); }
+}
